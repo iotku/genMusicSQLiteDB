@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 	"strings"
 
 	_ "github.com/mattn/go-sqlite3"
@@ -15,9 +16,9 @@ var dbfile = "./media.db"
 var rootDir string
 var prefix string
 var trimStr string
-var dirAmnt int
 
 func main() {
+	relative := flag.Bool("relative", false, "Store paths relative to the scanned directory")
 	prefixPtr := flag.String("prefix", "", "Add a prefix to the path (For example, if you would rather have /Music -> /nas/Music you would use -prefix=/nas")
 	trimPtr := flag.String("trim", "", "Trim the provided characters from the beginning of the path. (For example, if you wanted to change /mnt/Music -> /Music you would provide -trim=/mnt)")
 	flag.Parse()
@@ -36,8 +37,13 @@ func main() {
 		log.Fatalln("Invalid trim argument, must match beginning of path \"" + rootDir + "\"")
 	}
 
-	// Determine how many characters to trim from new prefix to assist in getting original path
-	dirAmnt = len(addPrefixAndTrim(rootDir))
+	if *relative {
+		if prefix != "" || trimStr != "" {
+			log.Fatal("-relative cannot be combined with -prefix or -trim")
+		}
+		rootDir = filepath.Clean(rootDir)
+		trimStr = strings.TrimSuffix(rootDir, string(filepath.Separator)) + string(filepath.Separator)
+	}
 
 	var sqlTx *sql.Tx
 	var database *sql.DB // Closed by scan/compare functions, I think. (unclear, but seems functional)
@@ -100,7 +106,7 @@ func addPrefixAndTrim(filePath string) string {
 }
 
 func getOriginalFile(path string) string {
-	return rootDir + path[dirAmnt:]
+	return trimStr + strings.TrimPrefix(path, prefix)
 }
 
 func showHelp() {

@@ -79,7 +79,6 @@ func getTags(filePath string) (tag.Metadata, error) {
 		return nil, err
 	}
 	ckErrFatal(f.Close())
-	filePath = addPrefixAndTrim(filePath)
 
 	return meta, nil
 }
@@ -98,8 +97,7 @@ func compareDatabase(path string, database *sql.DB, tx *sql.Tx) {
 	filesToAdd := difference(currentFiles, previousFiles)
 
 	for _, file := range filesToAdd {
-		file = getOriginalFile(file)
-		tags, err := getTags(file)
+		tags, err := getTags(getOriginalFile(file))
 		if tags == nil {
 			errorednum++
 			printStatus("Error", err.Error()+" "+file)
